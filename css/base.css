@@ -3,7 +3,7 @@
 
      phone     0 – 767px     fluid
      tablet    768 – 989px
-     desktop   990 – 1279px   full nav replaces the hamburger menu
+     desktop   990 – 1279px
      wide      1280px +       container caps at --container
    ========================================================================== */
 
@@ -11,13 +11,14 @@
    ========================================================================== */
 
 :root {
-    --color-bg: #fff;
-    --color-surface: #f3f3f3;
-    --color-text: #2b2b2b;
-    --color-muted: #595959;
-    --color-accent: #0b5fff;
-    --color-border: #d9d9d9;
-    --color-header-bg: #1f1f1f;
+    /* light-dark(light value, dark value) follows color-scheme below. */
+    --color-bg: light-dark(#fff, #121212);
+    --color-surface: light-dark(#f3f3f3, #1c1c1c);
+    --color-text: light-dark(#2b2b2b, #e6e6e6);
+    --color-muted: light-dark(#595959, #a8a8a8);
+    --color-accent: light-dark(#0b5fff, #7aa7ff);
+    --color-border: light-dark(#d9d9d9, #333);
+    --color-header-bg: light-dark(#1f1f1f, #000);
     --color-header-text: #fff;
 
     --font-body: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
@@ -36,18 +37,6 @@
     --transition: 300ms ease;
 
     color-scheme: light dark;
-}
-
-@media (prefers-color-scheme: dark) {
-    :root {
-        --color-bg: #121212;
-        --color-surface: #1c1c1c;
-        --color-text: #e6e6e6;
-        --color-muted: #a8a8a8;
-        --color-accent: #7aa7ff;
-        --color-border: #333;
-        --color-header-bg: #000;
-    }
 }
 
 /* Reset
@@ -173,9 +162,10 @@ main {
 
 .site-header__inner {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-4);
+    gap: var(--space-2) var(--space-4);
     min-height: var(--header-height);
 }
 
@@ -186,33 +176,20 @@ main {
     text-decoration: none;
 }
 
-.site-nav {
-    display: none;
-}
+/* Site menu
+   One list for every screen size. js/main.js adds .is-wide to the header when
+   the links fit on one row, and the list shows inline. When they don't, the
+   list becomes a drawer: a popover that slides in from the right and closes by
+   swiping, tapping outside, Escape or its close button. The swipe is native
+   scroll snapping, so there's no pointer-tracking code.
 
-.site-nav ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2) var(--space-4);
-    padding: 0;
-    list-style: none;
-}
-
-.site-nav a {
-    color: inherit;
-    text-decoration: none;
-}
-
-.site-nav a:hover {
-    text-decoration: underline;
-}
-
-/* Menu toggle (hamburger)
+   The inline layout below is the default, which is also what browsers without
+   JavaScript or the Popover API get.
    ========================================================================== */
 
-.menu-toggle {
-    display: grid;
-    place-items: center;
+.menu-toggle,
+.site-menu__close {
+    display: none;
     width: 44px;
     height: 44px;
     padding: 0;
@@ -222,6 +199,44 @@ main {
     cursor: pointer;
 }
 
+.site-menu,
+.site-menu__scroller {
+    display: contents;
+}
+
+.site-menu ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    padding: 0;
+    list-style: none;
+}
+
+.site-menu a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.site-menu a:hover {
+    text-decoration: underline;
+}
+
+/* Keep the row's natural width measurable while it's inline. */
+.site-header.is-wide .site-header__inner,
+.site-header.is-wide .site-menu ul {
+    flex-wrap: nowrap;
+}
+
+.site-header.is-wide .site-header__inner > * {
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.site-header.is-measuring * {
+    transition: none !important;
+}
+
+/* Hamburger icon */
 .menu-toggle__bars,
 .menu-toggle__bars::before,
 .menu-toggle__bars::after {
@@ -251,96 +266,124 @@ main {
     top: 8px;
 }
 
-/* Mobile menu
-   Uses the native Popover API: the browser handles open/close, Escape,
-   click-outside and returning focus to the toggle.
-   ========================================================================== */
+/* Drawer: until js/main.js finds the links fit, the menu collapses. */
+@media (scripting: enabled) {
+    @supports selector(:popover-open) {
+        .site-header:not(.is-wide) {
+            .menu-toggle {
+                display: grid;
+                place-items: center;
+            }
 
-.mobile-menu {
-    position: fixed;
-    inset: 0 0 0 auto;
-    width: min(80vw, 320px);
-    height: 100%;
-    max-height: none;
-    margin: 0;
-    padding: var(--space-3) var(--space-4);
-    border: 0;
-    background-color: var(--color-surface);
-    color: var(--color-text);
-    overflow-y: auto;
-    translate: 100% 0;
-    transition:
-        translate var(--transition),
-        display var(--transition),
-        overlay var(--transition);
-    transition-behavior: allow-discrete;
-}
+            /* The popover fills the viewport; the sheet inside it is the visible panel. */
+            .site-menu {
+                --menu-width: min(20rem, 80dvw, 100dvw - 24px);
+                --menu-backdrop: 0; /* 0 = closed, 1 = open; follows the swipe */
 
-.mobile-menu:popover-open {
-    translate: 0 0;
-}
+                display: block;
+                position: fixed;
+                inset: 0;
+                width: auto;
+                height: auto;
+                max-width: none;
+                max-height: none;
+                margin: 0;
+                padding: 0;
+                border: 0;
+                background: transparent;
+                overflow: visible;
+            }
 
-.mobile-menu::backdrop {
-    background-color: rgb(0 0 0 / 0);
-    transition:
-        background-color var(--transition),
-        display var(--transition),
-        overlay var(--transition);
-    transition-behavior: allow-discrete;
-}
+            .site-menu:not(:popover-open) {
+                display: none;
+            }
 
-.mobile-menu:popover-open::backdrop {
-    background-color: rgb(0 0 0 / 0.5);
-}
+            .site-menu::backdrop {
+                background-color: #000;
+                opacity: calc(var(--menu-backdrop) / 2);
+            }
 
-@starting-style {
-    .mobile-menu:popover-open {
-        translate: 100% 0;
-    }
+            /* A spacer the width of the viewport, then the sheet. Scrolled to
+               the start the drawer is closed; scrolled to the end it's open. */
+            .site-menu__scroller {
+                display: grid;
+                grid-template-columns: 100% var(--menu-width);
+                height: 100%;
+                overflow-x: scroll;
+                overscroll-behavior: none;
+                scrollbar-width: none;
+                scroll-snap-type: x mandatory;
+            }
 
-    .mobile-menu:popover-open::backdrop {
-        background-color: rgb(0 0 0 / 0);
-    }
-}
+            .site-menu__scroller::before {
+                content: "";
+                scroll-snap-align: start;
+            }
 
-.mobile-menu__close {
-    display: block;
-    width: 44px;
-    height: 44px;
-    margin-inline-start: auto;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font-size: 2rem;
-    line-height: 1;
-    cursor: pointer;
-}
+            .site-menu__sheet {
+                height: 100svh;
+                padding: var(--space-3) var(--space-4);
+                background-color: var(--color-surface);
+                color: var(--color-text);
+                overflow-y: auto;
+                scroll-snap-align: end;
+            }
 
-.mobile-menu ul {
-    margin-top: var(--space-3);
-    padding: 0;
-    list-style: none;
-}
+            .site-menu__close {
+                display: block;
+                margin-inline-start: auto;
+                font-size: 2rem;
+                line-height: 1;
+            }
 
-.mobile-menu a {
-    display: block;
-    padding-block: var(--space-3);
-    border-bottom: 1px solid var(--color-border);
-    color: inherit;
-    font-size: 1.125rem;
-    text-decoration: none;
-}
+            .site-menu ul {
+                display: block;
+                margin-top: var(--space-3);
+            }
 
-/* Browsers without the Popover API get the regular nav at every size. */
-@supports not selector(:popover-open) {
-    .site-nav {
-        display: block;
-    }
+            .site-menu a {
+                display: block;
+                padding-block: var(--space-3);
+                border-bottom: 1px solid var(--color-border);
+                font-size: 1.125rem;
+            }
+        }
 
-    .menu-toggle,
-    .mobile-menu {
-        display: none;
+        @media (prefers-reduced-motion: no-preference) {
+            .site-header:not(.is-wide) .site-menu__scroller {
+                scroll-behavior: smooth;
+            }
+        }
+
+        /* Fade the backdrop with the swipe. js/main.js does this from a scroll
+           listener in browsers without scroll-driven animations. */
+        @supports (animation-timeline: scroll()) {
+            @property --menu-backdrop {
+                syntax: "<number>";
+                inherits: true;
+                initial-value: 0;
+            }
+
+            @keyframes menu-backdrop {
+                from {
+                    --menu-backdrop: 0;
+                }
+
+                to {
+                    --menu-backdrop: 1;
+                }
+            }
+
+            .site-header:not(.is-wide) .site-menu {
+                timeline-scope: --menu-scroll;
+                animation: menu-backdrop linear both;
+                animation-timeline: --menu-scroll;
+            }
+
+            .site-header:not(.is-wide) .site-menu__scroller {
+                scroll-timeline: --menu-scroll x;
+            }
+        }
     }
 }
 
@@ -382,18 +425,6 @@ main {
     :root {
         --gutter: 2rem;
         --header-height: 5rem;
-    }
-}
-
-/* desktop */
-@media (min-width: 990px) {
-    .site-nav {
-        display: block;
-    }
-
-    .menu-toggle,
-    .mobile-menu {
-        display: none;
     }
 }
 

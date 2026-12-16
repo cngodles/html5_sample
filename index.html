@@ -7,7 +7,8 @@
     <meta name="description" content="">
 
     <meta name="color-scheme" content="light dark">
-    <meta name="theme-color" content="#1f1f1f">
+    <meta name="theme-color" content="#1f1f1f" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#000" media="(prefers-color-scheme: dark)">
 
     <meta property="og:type" content="website">
     <meta property="og:title" content="Page Title">
@@ -25,18 +26,22 @@
         <div class="container site-header__inner">
             <a class="site-logo" href="./">Logo</a>
 
-            <nav class="site-nav" aria-label="Main">
-                <ul>
-                    <li><a href="#">Link 1</a></li>
-                    <li><a href="#">Link 2</a></li>
-                    <li><a href="#">Link 3</a></li>
-                    <li><a href="#">Link 4</a></li>
-                </ul>
-            </nav>
-
-            <button class="menu-toggle" type="button" popovertarget="mobile-menu" aria-label="Menu">
+            <button class="menu-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-menu">
                 <span class="menu-toggle__bars" aria-hidden="true"></span>
             </button>
+            <div id="site-menu" class="site-menu">
+                <div class="site-menu__scroller">
+                    <nav class="site-menu__sheet" aria-label="Main">
+                        <button class="site-menu__close" type="button" aria-label="Close menu">&times;</button>
+                        <ul>
+                            <li><a href="#">Link 1</a></li>
+                            <li><a href="#">Link 2</a></li>
+                            <li><a href="#">Link 3</a></li>
+                            <li><a href="#">Link 4</a></li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
         </div>
     </header>
 
@@ -72,15 +77,5 @@
             </nav>
         </div>
     </footer>
-
-    <nav id="mobile-menu" class="mobile-menu" popover aria-label="Mobile">
-        <button class="mobile-menu__close" type="button" popovertarget="mobile-menu" popovertargetaction="hide" aria-label="Close menu">&times;</button>
-        <ul>
-            <li><a href="#">Link 1</a></li>
-            <li><a href="#">Link 2</a></li>
-            <li><a href="#">Link 3</a></li>
-            <li><a href="#">Link 4</a></li>
-        </ul>
-    </nav>
 </body>
 </html>
