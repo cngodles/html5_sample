@@ -271,8 +271,9 @@ main {
     translate: 100% 0;
     transition:
         translate var(--transition),
-        display var(--transition) allow-discrete,
-        overlay var(--transition) allow-discrete;
+        display var(--transition),
+        overlay var(--transition);
+    transition-behavior: allow-discrete;
 }
 
 .mobile-menu:popover-open {
@@ -283,8 +284,9 @@ main {
     background-color: rgb(0 0 0 / 0);
     transition:
         background-color var(--transition),
-        display var(--transition) allow-discrete,
-        overlay var(--transition) allow-discrete;
+        display var(--transition),
+        overlay var(--transition);
+    transition-behavior: allow-discrete;
 }
 
 .mobile-menu:popover-open::backdrop {
