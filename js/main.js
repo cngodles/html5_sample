@@ -53,28 +53,121 @@ const site = (() => {
 
 window.site = site;
 
-/* Mobile menu ------------------------------------------------------------- */
+/* Site menu ----------------------------------------------------------------
+ * One list. When its links fit in the header row it shows inline (.is-wide).
+ * When they don't, it's a drawer: a manual popover with role="dialog" that
+ * slides in from the right. Without the Popover API it stays inline.
+ */
 
-const mobileMenu = document.getElementById('mobile-menu');
+const header = document.querySelector('.site-header');
+const menu = document.getElementById('site-menu');
 
-if (mobileMenu && 'showPopover' in mobileMenu) {
-    const isOpen = () => mobileMenu.matches(':popover-open');
-    const close = () => isOpen() && mobileMenu.hidePopover();
+if (header && menu && 'showPopover' in menu) {
+    const inner = header.querySelector('.site-header__inner');
+    const toggle = header.querySelector('.menu-toggle');
+    const scroller = menu.querySelector('.site-menu__scroller');
+    const sheet = menu.querySelector('.site-menu__sheet');
+    const closeButton = menu.querySelector('.site-menu__close');
+    const list = sheet.querySelector('ul');
 
-    // Move focus into the menu when it opens. The browser returns it to the toggle on close.
-    mobileMenu.addEventListener('toggle', (event) => {
-        if (event.newState === 'open') mobileMenu.querySelector('a')?.focus();
+    const isOpen = () => menu.matches(':popover-open');
+    let returnFocus = true;
+
+    // Everything outside the drawer, made inert while it's open (a popover isn't modal).
+    const outside = () => [
+        ...[...document.body.children].filter((el) => !el.contains(menu)),
+        ...[...inner.children].filter((el) => el !== menu),
+    ];
+
+    function openMenu() {
+        menu.showPopover();
+        outside().forEach((el) => { el.inert = true; });
+        toggle.setAttribute('aria-expanded', 'true');
+        returnFocus = true;
+        closeButton.focus({ preventScroll: true });
+        // 'auto' follows the CSS scroll-behavior: smooth unless reduced motion is preferred.
+        scroller.scrollTo({ left: scroller.scrollWidth, behavior: 'auto' });
+    }
+
+    // Slide the sheet out. The observer below closes the popover once it's off screen.
+    function closeMenu() {
+        scroller.scrollTo({ left: 0, behavior: 'auto' });
+    }
+
+    function finishClose() {
+        if (!isOpen()) return;
+        menu.hidePopover();
+        outside().forEach((el) => { el.inert = false; });
+        toggle.setAttribute('aria-expanded', 'false');
+        if (returnFocus) toggle.focus();
+    }
+
+    // However the sheet left (swipe, button, Escape, tap outside), close when it's gone.
+    const visible = 1 / window.innerWidth;
+    new IntersectionObserver(
+        (entries) => {
+            if (entries.at(-1).intersectionRatio < visible) finishClose();
+        },
+        { root: menu, threshold: [visible, 1] },
+    ).observe(sheet);
+
+    toggle.addEventListener('click', openMenu);
+    closeButton.addEventListener('click', closeMenu);
+
+    menu.addEventListener('click', (event) => {
+        if (!sheet.contains(event.target)) {
+            closeMenu(); // tap on the dimmed area
+        } else if (event.target.closest('a')) {
+            returnFocus = false; // let in-page links keep their target
+            closeMenu();
+        }
     });
 
-    // Close after choosing a link (matters for in-page #anchors).
-    mobileMenu.addEventListener('click', (event) => {
-        if (event.target.closest('a')) close();
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && isOpen()) closeMenu();
     });
 
-    // Close if the viewport grows past the point where the full nav shows.
-    site.onBreakpointChange(() => {
-        if (site.isAtLeast('desktop')) close();
-    });
+    // Browsers without scroll-driven animations: fade the backdrop from script.
+    if (!CSS.supports('animation-timeline: scroll()')) {
+        scroller.addEventListener('scroll', () => {
+            menu.style.setProperty('--menu-backdrop', scroller.scrollLeft / sheet.offsetWidth);
+        });
+    }
+
+    function setLayout(wide) {
+        header.classList.toggle('is-wide', wide);
+        if (wide) {
+            if (isOpen()) {
+                returnFocus = false;
+                finishClose();
+            }
+            menu.removeAttribute('popover');
+            menu.removeAttribute('role');
+            menu.removeAttribute('aria-label');
+        } else if (!menu.hasAttribute('popover')) {
+            menu.setAttribute('popover', 'manual');
+            menu.setAttribute('role', 'dialog');
+            menu.setAttribute('aria-label', 'Site menu');
+        }
+    }
+
+    // Show the row inline and check whether it overflows. While collapsed, only
+    // re-check when the header has grown, so shrinking doesn't thrash the layout.
+    let lastWidth = 0;
+    function measure() {
+        const width = inner.clientWidth;
+        const grew = width > lastWidth;
+        lastWidth = width;
+        if (!header.classList.contains('is-wide') && !grew) return;
+
+        header.classList.add('is-wide', 'is-measuring');
+        setLayout(inner.scrollWidth <= inner.clientWidth);
+        requestAnimationFrame(() => header.classList.remove('is-measuring'));
+    }
+
+    const resizeObserver = new ResizeObserver(measure);
+    resizeObserver.observe(header);
+    resizeObserver.observe(list);
 }
 
 /* Footer year ------------------------------------------------------------- */
